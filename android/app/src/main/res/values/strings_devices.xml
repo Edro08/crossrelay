@@ -1,18 +1,31 @@
 <resources>
-    <string name="devices_connect_manual">Conectar IP:Puerto</string>
-    <string name="devices_lan_section">DESCUBIERTOS EN LAN (SIN VINCULAR)</string>
-    <string name="devices_pair_pin">+ Vincular por PIN</string>
-    <string name="devices_request_connection">Solicitar conexión</string>
-    <string name="devices_trusted_section">EQUIPOS VINCULADOS (%1$d)</string>
-    <string name="devices_policy_auto">AutoAccept</string>
-    <string name="devices_policy_ask">Confirmar antes</string>
-    <string name="devices_trusted_empty">No hay equipos vinculados aún.</string>
-    <string name="devices_policy_label">Política: %1$s</string>
-    <string name="devices_toggle_policy">Cambiar política</string>
-    <string name="devices_pairing_title">Emparejamiento Zero-Trust</string>
-    <string name="devices_pairing_subtitle">Digita este PIN en el equipo remoto antes de que expire:</string>
-    <string name="devices_pairing_expiry">Expira en 60s · Máx. 3 intentos</string>
-    <string name="devices_pair_with">Vincular con %1$s</string>
-    <string name="devices_pin_label">PIN de 6 dígitos</string>
+    <string name="devices_pair_new">Vincular nuevo equipo</string>
+    <string name="devices_trusted_empty_title">Sin equipos vinculados</string>
+    <string name="devices_trusted_empty_subtitle">Pulsa Vincular nuevo equipo arriba para buscar por radar en tu red local y emparejar con PIN.</string>
+    <string name="devices_receive_policy_prefix">Al recibir: </string>
+    <string name="devices_policy_auto">Autoaceptar</string>
+    <string name="devices_policy_ask">Confirmar</string>
+    <string name="devices_pairing_title">Vincular nuevo equipo</string>
+    <string name="devices_pairing_step1_search">Paso 1 · Buscando en tu red Wi-Fi</string>
+    <string name="devices_radar_searching">Buscando dispositivos CrossRelay...</string>
+    <string name="devices_radar_hint">Asegúrate de que el otro equipo esté abierto en la misma LAN.</string>
+    <string name="devices_radar_badge">Escaneo activo · UDP :4243</string>
+    <string name="devices_found_title">Equipos cercanos detectados</string>
+    <string name="devices_found_sub">Paso 1 · Selecciona un equipo para enlazar</string>
+    <string name="devices_rescan">Reescanear</string>
+    <string name="devices_request_pin">Solicitar PIN</string>
+    <string name="devices_manual_ip_hint">¿No aparece? IP o IP:puerto...</string>
+    <string name="devices_pair_with">Vinculando con: %1$s</string>
+    <string name="devices_pairing_step2_sub">Paso 2 · Digita el código PIN de 6 dígitos</string>
+    <string name="devices_pin_instructions">Digita el código PIN mostrado en %1$s para completar el certificado TLS 1.3.</string>
+    <string name="devices_back">← Volver</string>
     <string name="devices_verify_and_pair">Verificar y Vincular</string>
+    <string name="devices_pin_incoming_title">PIN de vinculación</string>
+    <string name="devices_pin_incoming_sub">Digita este PIN en el equipo remoto antes de que expire:</string>
+    <string name="devices_pairing_expiry">Expira en 60s · Máx. 3 intentos</string>
+    <string name="devices_edit_title">Editar vínculo: %1$s</string>
+    <string name="devices_edit_alias">Alias del equipo</string>
+    <string name="devices_edit_folder">Carpeta dedicada (vacío = global)</string>
+    <string name="devices_edit_policy_label">Política al recibir archivos</string>
+    <string name="devices_unlink_delete">Desvincular y eliminar certificado</string>
 </resources>

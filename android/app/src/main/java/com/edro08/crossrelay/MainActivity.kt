@@ -1,5 +1,6 @@
 package com.edro08.crossrelay
 
+import android.graphics.Color as AndroidColor
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -7,18 +8,24 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.mutableStateListOf
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.ViewModelProvider
 import com.edro08.crossrelay.service.CrossRelayService
 import com.edro08.crossrelay.storage.StorageAccessHelper
 import com.edro08.crossrelay.ui.navigation.AppNavigation
+import com.edro08.crossrelay.ui.state.RelayViewModel
 import com.edro08.crossrelay.ui.theme.CrossRelayTheme
 
 class MainActivity : ComponentActivity() {
     private val sharedPaths = mutableStateListOf<String>()
+    private val relayViewModel: RelayViewModel by lazy {
+        ViewModelProvider(this)[RelayViewModel::class.java]
+    }
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -28,8 +35,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+        )
+        window.isNavigationBarContrastEnforced = false
         handleShareIntent(intent)
+        relayViewModel.ensureEventLoopStarted()
 
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
@@ -42,6 +54,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             CrossRelayTheme {
                 AppNavigation(
+                    relayViewModel = relayViewModel,
                     sharedPaths = sharedPaths.toList(),
                     onManageAllFilesAccess = {
                         startActivity(StorageAccessHelper.buildAllFilesAccessIntent(this))
@@ -51,6 +64,12 @@ class MainActivity : ComponentActivity() {
                             putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
                         }
                         startActivity(intent)
+                    },
+                    onManageBatteryOptimization = {
+                        val direct = StorageAccessHelper.buildBatteryOptimizationIntent(this)
+                        if (runCatching { startActivity(direct) }.isFailure) {
+                            startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                        }
                     }
                 )
             }

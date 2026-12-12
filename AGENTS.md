@@ -2,7 +2,8 @@
 
 Read the applicable specifications in `docs/` before modifying code:
 - `docs/specs/spec_protocol.md`: network protocol specification (TLS 1.3, P2P `/api/v1/*`, local IPC `/local/v1/*`, streaming and mandatory implementation rules).
-- `docs/mockups/ui_mockup.html`: official interactive UI mockup and design specification.
+- `docs/mockups/ui_mockup.html`: official interactive Desktop UI mockup and design specification.
+- `docs/mockups/ui_mockup_android.html`: official interactive Android UI mockup and Material 3 cardless design specification.
 
 ## Context and Progress Tracking
 

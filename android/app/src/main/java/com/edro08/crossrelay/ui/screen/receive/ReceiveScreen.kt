@@ -1,115 +1,225 @@
 package com.edro08.crossrelay.ui.screen.receive
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.edro08.crossrelay.R
-import com.edro08.crossrelay.ui.component.RelayBadge
-import com.edro08.crossrelay.ui.component.RelayCard
+import com.edro08.crossrelay.ui.component.*
 import com.edro08.crossrelay.ui.state.IncomingFileEntry
+import com.edro08.crossrelay.ui.state.RelayFormatters
 import com.edro08.crossrelay.ui.theme.*
 
 @Composable
 fun ReceiveScreen(
-    downloadPath: String,
+    localIp: String,
     activePort: Int,
     incomingActive: Boolean,
+    incomingJustCompleted: Boolean,
     incomingProgress: Float,
     incomingSpeed: String,
+    incomingBytesTransferred: Long,
+    incomingTotalBytes: Long,
+    incomingEtaText: String,
+    incomingCurrentFile: String,
+    incomingSenderName: String,
+    incomingTotalFiles: Int,
     incomingFiles: List<IncomingFileEntry>,
-    onCancelIncoming: () -> Unit
+    onCopyAddress: () -> Unit,
+    onCancelIncoming: () -> Unit,
+    onOpenFolder: () -> Unit,
+    onClearView: () -> Unit
 ) {
-    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(RelaySpacing.md)) {
-        RelayCard(padding = RelaySpacing.lg) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(stringResource(R.string.receive_station_title), color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Text(stringResource(R.string.receive_station_active, activePort), color = EmeraldOnline, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
-                }
-                Text(downloadPath, color = TextSecondary, fontSize = 11.sp, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(stringResource(R.string.receive_zero_trust), color = RelayPurpleLight, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
-                    Text(stringResource(R.string.receive_mediastore_sync), color = EmeraldOnline, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
-                }
-            }
-        }
-        RelayCard(modifier = Modifier.weight(1f), padding = RelaySpacing.lg) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(stringResource(R.string.receive_live_title), color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    Text(stringResource(R.string.receive_sha256), color = EmeraldOnline, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
-                }
-                if (incomingActive) {
-                    Text(
-                        text = stringResource(R.string.receive_progress_summary, (incomingProgress * 100).toInt(), incomingSpeed),
-                        color = RelayPurpleLight,
-                        fontSize = 12.sp,
-                        fontFamily = FontFamily.Monospace
-                    )
-                    LinearProgressIndicator(
-                        progress = { incomingProgress },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(5.dp)
-                            .clip(RoundedCornerShape(99.dp)),
-                        color = RelayPurple,
-                        trackColor = BorderSubtle
-                    )
-                    Button(onClick = onCancelIncoming, colors = ButtonDefaults.buttonColors(containerColor = RoseDangerBg)) {
-                        Text(stringResource(R.string.receive_cancel), color = RoseDangerText, fontSize = 11.sp)
+    Column(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+        ) {
+            if (incomingFiles.isEmpty() && !incomingActive && !incomingJustCompleted) {
+                CardlessEmptyState(
+                    icon = RelayIcons.DownloadTray,
+                    iconBg = TileRecvBg,
+                    iconBorder = TileFileBorder,
+                    iconTint = TileRecvArrowTint,
+                    title = stringResource(R.string.receive_ready_title),
+                    subtitle = stringResource(R.string.receive_ready_subtitle),
+                    modifier = Modifier.align(Alignment.Center),
+                    actionSlot = {
+                        val displayIp = localIp.ifBlank { "127.0.0.1" }
+                        Row(
+                            modifier = Modifier
+                                .heightIn(min = 38.dp)
+                                .clip(RoundedCornerShape(RelaySpacing.pillRadius))
+                                .background(IdleChipBg)
+                                .border(1.dp, BorderInput, RoundedCornerShape(RelaySpacing.pillRadius))
+                                .clickable(onClick = onCopyAddress)
+                                .padding(horizontal = 14.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(CircleShape)
+                                    .background(EmeraldOnline)
+                            )
+                            Text(
+                                text = stringResource(R.string.receive_copy_ip, displayIp, activePort),
+                                color = RelayPurpleLight,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                fontFamily = JetBrainsMono
+                            )
+                        }
                     }
-                } else if (incomingFiles.isEmpty()) {
-                    Text(stringResource(R.string.receive_waiting), color = TextMuted, fontSize = 12.sp)
-                }
-
-                if (incomingFiles.isNotEmpty()) {
-                    HorizontalDivider(color = BorderSubtle, thickness = 1.dp)
-                    LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
-                        items(incomingFiles, key = { it.name }) { file ->
-                            Row(
+                )
+            } else {
+                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    items(incomingFiles) { entry ->
+                        val (badgeText, badgeTone) = when {
+                            entry.done -> stringResource(R.string.receive_status_verified) to StatusTone.Success
+                            entry.isActive -> stringResource(R.string.receive_status_receiving) to StatusTone.Active
+                            else -> stringResource(R.string.receive_status_waiting) to StatusTone.Idle
+                        }
+                        val kindLabel = stringResource(
+                            if (entry.isDirectory) R.string.send_kind_folder else R.string.send_kind_file
+                        )
+                        UnifiedRowItem(
+                            leading = { KindIconTile(entry.isDirectory) },
+                            title = entry.name,
+                            subtitle = {
+                                val meta = buildAnnotatedString {
+                                    withStyle(
+                                        SpanStyle(
+                                            color = TextBright,
+                                            fontWeight = FontWeight.Medium,
+                                            fontFamily = PlusJakartaSans
+                                        )
+                                    ) {
+                                        append(kindLabel)
+                                    }
+                                    withStyle(SpanStyle(color = TextMuted)) { append(" • ") }
+                                    withStyle(SpanStyle(color = TextMuted, fontFamily = JetBrainsMono)) {
+                                        append(entry.relativePath)
+                                    }
+                                }
+                                Text(
+                                    text = meta,
+                                    fontSize = 13.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            trailing = {
+                                Column(
+                                    horizontalAlignment = Alignment.End,
+                                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    if (entry.sizeBytes > 0L) {
+                                        Text(
+                                            text = RelayFormatters.formatBytes(entry.sizeBytes),
+                                            color = TextBright,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            fontFamily = JetBrainsMono
+                                        )
+                                    }
+                                    RectangularStatusBadge(text = badgeText, tone = badgeTone)
+                                }
+                            }
+                        )
+                    }
+                    if (incomingTotalFiles > incomingFiles.size) {
+                        item {
+                            Text(
+                                text = stringResource(R.string.receive_capped_footer, incomingTotalFiles),
+                                color = TextMuted,
+                                fontSize = 12.sp,
+                                fontFamily = JetBrainsMono,
+                                textAlign = TextAlign.Center,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = 8.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = file.name,
-                                    color = TextPrimary,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                RelayBadge(
-                                    text = if (file.done) "Verificado ✓" else "Recibiendo",
-                                    textColor = if (file.done) EmeraldOnline else RelayPurpleLight,
-                                    bgColor = if (file.done) EmeraldOnline.copy(alpha = 0.12f) else RelayPurpleBg,
-                                    borderColor = if (file.done) EmeraldOnline.copy(alpha = 0.25f) else IconTileBorder
-                                )
-                            }
-                            HorizontalDivider(color = BorderSubtle, thickness = 1.dp)
+                                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                            )
                         }
                     }
                 }
+            }
+        }
+
+        val sender = incomingSenderName.ifBlank { "Equipo remoto" }
+        val transferredStr = RelayFormatters.formatBytes(incomingBytesTransferred)
+        val totalStr = if (incomingTotalBytes > 0L) RelayFormatters.formatBytes(incomingTotalBytes) else "--"
+        when {
+            incomingActive -> {
+                DockedTransferFooter(
+                    progress = incomingProgress,
+                    isCompleted = false,
+                    title = stringResource(R.string.receive_from_peer, sender),
+                    badgeText = stringResource(R.string.receive_status_receiving),
+                    badgeTone = StatusTone.Active,
+                    badgeDot = false,
+                    metricsText = "$transferredStr de $totalStr",
+                    speedText = incomingSpeed,
+                    etaText = incomingEtaText,
+                    currentFileText = incomingCurrentFile,
+                    actions = {
+                        DangerPillButton(
+                            text = stringResource(R.string.receive_cancel),
+                            onClick = onCancelIncoming,
+                            modifier = Modifier.fillMaxWidth(),
+                            height = 44.dp
+                        )
+                    }
+                )
+            }
+            incomingJustCompleted -> {
+                val summaryBytes = if (incomingTotalBytes > 0L) totalStr else transferredStr
+                val metrics = if (summaryBytes != "0 B") "$summaryBytes de $summaryBytes" else ""
+                DockedTransferFooter(
+                    progress = 1f,
+                    isCompleted = true,
+                    title = stringResource(R.string.receive_done_from_peer, sender),
+                    badgeText = stringResource(R.string.receive_status_completed),
+                    badgeTone = StatusTone.Success,
+                    metricsText = metrics,
+                    speedText = incomingSpeed,
+                    etaText = stringResource(R.string.receive_status_completed),
+                    currentFileText = incomingCurrentFile,
+                    actions = {
+                        PurpleTintedPillButton(
+                            text = stringResource(R.string.receive_open_folder),
+                            onClick = onOpenFolder,
+                            modifier = Modifier.weight(1f),
+                            height = 44.dp
+                        )
+                        TonalPillButton(
+                            text = stringResource(R.string.receive_clear_view),
+                            onClick = onClearView,
+                            modifier = Modifier.weight(1f),
+                            height = 44.dp
+                        )
+                    }
+                )
             }
         }
     }
