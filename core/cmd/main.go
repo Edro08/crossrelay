@@ -56,7 +56,7 @@ func main() {
 	activePort := container.Server.ActivePort()
 	container.ControlHandler.SetActivePort(activePort)
 
-	fmt.Printf("TLS 1.3 Ephemeral Cert ready: %s\n", container.CertManager.Fingerprint)
+	fmt.Printf("TLS 1.3 Node Cert ready: %s\n", container.CertManager.Fingerprint)
 	fmt.Printf("CrossRelay Server listening on https://0.0.0.0:%d (TLS 1.3)\n", activePort)
 
 	// 4. Start UDP Discovery Beacon Radar (fixed on port 4243)

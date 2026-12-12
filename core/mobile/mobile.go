@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -52,9 +53,19 @@ func StartNode(dataDir string, deviceName string, defaultDownloadDir string) (in
 	}
 
 	settings, _ := c.SettingsStore.Get(ctx)
-	if settings != nil && defaultDownloadDir != "" && settings.DownloadDirectory == "" {
-		settings.DownloadDirectory = defaultDownloadDir
-		_ = c.SettingsStore.Save(ctx, *settings)
+	if settings != nil {
+		changed := false
+		if defaultDownloadDir != "" && settings.DownloadDirectory == "" {
+			settings.DownloadDirectory = defaultDownloadDir
+			changed = true
+		}
+		if deviceName != "" && (settings.DeviceName == "" || strings.EqualFold(settings.DeviceName, "localhost") || settings.DeviceName == "CrossRelay Device") {
+			settings.DeviceName = deviceName
+			changed = true
+		}
+		if changed {
+			_ = c.SettingsStore.Save(ctx, *settings)
+		}
 	}
 
 	// Start TLS 1.3 P2P server using configured port policy

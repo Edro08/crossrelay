@@ -8,6 +8,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -26,7 +27,8 @@ func NewClient() *Client {
 }
 
 func (c *Client) getHTTPClient(expectedFingerprint string, timeout time.Duration) *http.Client {
-	if v, ok := c.transports.Load(expectedFingerprint); ok {
+	key := strings.ToLower(strings.TrimSpace(expectedFingerprint))
+	if v, ok := c.transports.Load(key); ok {
 		return &http.Client{
 			Timeout:   timeout,
 			Transport: v.(*http.Transport),
@@ -34,7 +36,7 @@ func (c *Client) getHTTPClient(expectedFingerprint string, timeout time.Duration
 	}
 
 	tr := &http.Transport{
-		TLSClientConfig: security.ClientTLSConfig(expectedFingerprint),
+		TLSClientConfig: security.ClientTLSConfig(key),
 		DialContext: (&net.Dialer{
 			Timeout:   10 * time.Second,
 			KeepAlive: 30 * time.Second,
@@ -44,7 +46,7 @@ func (c *Client) getHTTPClient(expectedFingerprint string, timeout time.Duration
 		MaxIdleConnsPerHost: 8,
 		IdleConnTimeout:     90 * time.Second,
 	}
-	actual, loaded := c.transports.LoadOrStore(expectedFingerprint, tr)
+	actual, loaded := c.transports.LoadOrStore(key, tr)
 	if loaded {
 		tr.CloseIdleConnections()
 	}
@@ -149,10 +151,20 @@ func (c *Client) ProbeWithLocalInfo(ctx context.Context, ip string, port int, lo
 		peerOS = "linux"
 	}
 
+	bodyFP := getString("fingerprint", "fp")
+	resolvedFP := bodyFP
+	if resp.TLS != nil && len(resp.TLS.PeerCertificates) > 0 {
+		tlsFP := security.FingerprintFromDER(resp.TLS.PeerCertificates[0].Raw)
+		if bodyFP != "" && !strings.EqualFold(bodyFP, tlsFP) {
+			return nil, fmt.Errorf("%w: advertised %s, TLS presented %s", model.ErrCertFingerprintMismatch, bodyFP, tlsFP)
+		}
+		resolvedFP = tlsFP
+	}
+
 	peer := &model.Peer{
 		ID:          peerID,
 		Name:        peerName,
-		Fingerprint: getString("fingerprint", "fp"),
+		Fingerprint: resolvedFP,
 		Version:     getString("version", "ver"),
 		OS:          peerOS,
 		IP:          ip,

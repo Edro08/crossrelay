@@ -9,7 +9,94 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/crossrelay/core/internal/relay/domain/model"
 )
+
+type stubTrustedPeersStore struct {
+	peer *model.TrustedPeer
+}
+
+func (s *stubTrustedPeersStore) GetAll(context.Context) ([]model.TrustedPeer, error) {
+	if s.peer == nil {
+		return nil, nil
+	}
+	return []model.TrustedPeer{*s.peer}, nil
+}
+
+func (s *stubTrustedPeersStore) GetByID(_ context.Context, id string) (*model.TrustedPeer, error) {
+	if s.peer == nil || s.peer.ID != id {
+		return nil, model.ErrPeerNotFound
+	}
+	cp := *s.peer
+	return &cp, nil
+}
+
+func (s *stubTrustedPeersStore) Save(context.Context, model.TrustedPeer) error { return nil }
+func (s *stubTrustedPeersStore) Delete(context.Context, string) error           { return nil }
+func (s *stubTrustedPeersStore) IsBlocked(context.Context, string) (bool, error) {
+	return false, nil
+}
+func (s *stubTrustedPeersStore) SetBlocked(context.Context, string, bool) error { return nil }
+
+type captureTransmitter struct {
+	requestPeerFP string
+	streamPeerFP  string
+}
+
+func (c *captureTransmitter) Ping(context.Context, model.Peer) (int64, error) { return 1, nil }
+func (c *captureTransmitter) InitiatePairing(context.Context, model.Peer, model.Peer) error {
+	return nil
+}
+func (c *captureTransmitter) VerifyPairing(context.Context, model.Peer, string, string) (string, error) {
+	return "", nil
+}
+func (c *captureTransmitter) RequestTransfer(_ context.Context, peer model.Peer, _ string, _ model.TransferManifest) (bool, error) {
+	c.requestPeerFP = peer.Fingerprint
+	return true, nil
+}
+func (c *captureTransmitter) StreamFile(_ context.Context, peer model.Peer, _ string, _ string, _ model.FileItem, r io.Reader, _ func(int64)) error {
+	c.streamPeerFP = peer.Fingerprint
+	_, err := io.Copy(io.Discard, r)
+	return err
+}
+
+func TestService_Execute_EnforcesPinnedTrustedFingerprint(t *testing.T) {
+	tmp := t.TempDir()
+	sampleFile := filepath.Join(tmp, "payload.txt")
+	if err := os.WriteFile(sampleFile, []byte("hello crossrelay"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	const pinnedFP = "sha256:pinned-cert-fingerprint"
+	store := &stubTrustedPeersStore{
+		peer: &model.TrustedPeer{
+			ID:              "peer-1",
+			DeviceName:      "Trusted-PC",
+			CertFingerprint: pinnedFP,
+			PairingToken:    "valid-token",
+		},
+	}
+	tx := &captureTransmitter{}
+	svc := NewService(store, nil, tx, nil)
+
+	target := model.Peer{
+		ID:          "peer-1",
+		Name:        "Trusted-PC",
+		IP:          "192.168.1.50",
+		Port:        4242,
+		Fingerprint: "sha256:spoofed-beacon-fingerprint",
+	}
+	if _, err := svc.Execute(context.Background(), target, []string{sampleFile}); err != nil {
+		t.Fatalf("Execute failed: %v", err)
+	}
+	if tx.requestPeerFP != pinnedFP {
+		t.Fatalf("RequestTransfer used fingerprint %q, want pinned %q", tx.requestPeerFP, pinnedFP)
+	}
+	if tx.streamPeerFP != pinnedFP {
+		t.Fatalf("StreamFile used fingerprint %q, want pinned %q", tx.streamPeerFP, pinnedFP)
+	}
+}
 
 func TestCollectUploadEntries_ExpandsDirectoriesAndFiles(t *testing.T) {
 	tmp := t.TempDir()

@@ -35,8 +35,8 @@ func NewContainer(ctx context.Context, dataDir string, deviceName string, eventS
 	peersStore := storage.NewFileTrustedPeersStore(dataDir)
 	settingsStore := storage.NewFileSettingsStore(dataDir)
 
-	// 2. Security (TLS 1.3 cert + PIN)
-	certMgr, err := security.GenerateEphemeralCertificate(deviceName)
+	// 2. Security (persistent TLS 1.3 node cert + PIN)
+	certMgr, err := security.LoadOrCreateCertificate(dataDir, deviceName)
 	if err != nil {
 		return nil, err
 	}

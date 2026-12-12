@@ -204,6 +204,16 @@ func (h *Handler) handleLocalPairVerify(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	if req.Target.Fingerprint == "" && h.client != nil && req.Target.IP != "" {
+		port := req.Target.Port
+		if port <= 0 {
+			port = constants.DefaultPort
+		}
+		if probed, err := h.client.Probe(r.Context(), req.Target.IP, port); err == nil && probed != nil && probed.Fingerprint != "" {
+			req.Target.Fingerprint = probed.Fingerprint
+		}
+	}
+
 	settings, _ := h.settingsStore.Get(r.Context())
 	token, err := h.client.VerifyPairing(r.Context(), req.Target, settings.DeviceID, req.Pin)
 	if err != nil {

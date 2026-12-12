@@ -4,7 +4,7 @@
 
 CrossRelay es un protocolo de transferencia de datos y archivos punto a punto (P2P) diseñado para redes de área local (LAN / Wi-Fi). Sus principios fundamentales son:
 - **Descubrimiento sin configuración (Zero-Config)**: Detección automática de nodos en la misma subred.
-- **Seguridad obligatoria (Zero-Trust)**: Cifrado en tránsito punto a punto vía TLS 1.3 con certificados efímeros y verificación de identidad.
+- **Seguridad obligatoria (Zero-Trust)**: Cifrado en tránsito punto a punto vía TLS 1.3 con identidad X.509 persistente por nodo y verificación por pinning de huella digital.
 - **Rendimiento máximo (High Throughput)**: Streaming asíncrono con control de flujo sin carga completa en memoria (Zero-Copy I/O).
 - **Interoperabilidad multiplataforma**: Contratos agnósticos al lenguaje (C# .NET en Desktop, Kotlin en Android).
 
@@ -37,9 +37,9 @@ CrossRelay es un protocolo de transferencia de datos y archivos punto a punto (P
 ### 3.1 Cifrado en Tránsito (TLS 1.3)
 - **Versión mínima y única**: **TLS 1.3** (Cipher suites modernas: `TLS_AES_256_GCM_SHA384`, `TLS_CHACHA20_POLY1305_SHA256`).
 - **Certificados**:
-  - Certificado X.509 autofirmado generado por cada nodo.
-  - Par de claves con curva elíptica moderna (**ECDSA P-256** o **Ed25519**).
-  - La clave pública y su huella SHA-256 se anuncian en el descubrimiento mDNS para prevenir ataques de intermediario (Man-In-The-Middle / MITM).
+  - Certificado X.509 autofirmado y persistente por nodo (`core_node_cert.pem` y `core_node_key.pem` con permisos `0600` en el directorio de datos local).
+  - Par de claves con curva elíptica moderna (**ECDSA P-256** o **Ed25519**) con vigencia prolongada y regeneración automática únicamente ante ausencia, corrupción o expiración próxima (en cuyo caso una rotación cambia la huella y requiere re-vincular por PIN).
+  - La clave pública y su huella SHA-256 (`sha256:<hex>`) se anuncian en el descubrimiento y quedan fijadas (*pinned*) al completar el emparejamiento; los envíos salientes validan estrictamente la huella fijada en el almacén de confianza sin aceptar cambios no autenticados.
 
 ### 3.2 Fase Obligatoria de Emparejamiento Previo con PIN Digitado (Anti-Fatiga de Confirmación)
 Estar en la misma subred Wi-Fi/LAN **no concede permiso para transferir archivos directamente**. Para evitar aprobaciones accidentales por simple clic ("dar Sí por error"), el protocolo exige que el usuario **digite activamente un código de 6 dígitos**:
