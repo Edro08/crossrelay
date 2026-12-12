@@ -7,6 +7,53 @@
              x:Class="CrossRelay.Desktop.Views.TrustedPeersView"
              x:DataType="vm:TrustedPeersViewModel">
 
+    <UserControl.Styles>
+        <Style Selector="Ellipse.radar-ring-1">
+            <Style.Animations>
+                <Animation Duration="0:0:1.9" IterationCount="INFINITE">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="Opacity" Value="0.8" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="0.5" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="0.5" />
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="Opacity" Value="0.0" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="1.6" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="1.6" />
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+        <Style Selector="Ellipse.radar-ring-2">
+            <Style.Animations>
+                <Animation Duration="0:0:1.9" Delay="0:0:0.95" IterationCount="INFINITE">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="Opacity" Value="0.8" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="0.5" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="0.5" />
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="Opacity" Value="0.0" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="1.6" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="1.6" />
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+        <Style Selector="Ellipse.radar-dot-pulse">
+            <Style.Animations>
+                <Animation Duration="0:0:1.2" IterationCount="INFINITE" PlaybackDirection="Alternate">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="Opacity" Value="0.4" />
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="Opacity" Value="1.0" />
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+    </UserControl.Styles>
+
     <Grid>
         <Grid RowDefinitions="Auto,*" RowSpacing="16" Margin="24,10,24,14">
             
@@ -283,12 +330,50 @@
                         </Grid>
 
                         <!-- Sin equipos cercanos sin vincular -->
-                        <Border Background="#131316" BorderBrush="#23222B" BorderThickness="1" CornerRadius="12" Padding="20"
+                        <Border Background="#131316" BorderBrush="#23222B" BorderThickness="1" CornerRadius="12" Padding="24"
                                 IsVisible="{Binding !UnpairedDiscoveredPeers.Count}">
-                            <StackPanel HorizontalAlignment="Center" Spacing="6">
-                                <TextBlock Text="Buscando dispositivos CrossRelay en la red local..." FontWeight="SemiBold" FontSize="12" Foreground="#FFFFFF" HorizontalAlignment="Center" />
-                                <TextBlock Text="Asegúrate de que el otro dispositivo tenga CrossRelay abierto en la misma red Wi-Fi / LAN."
-                                           FontSize="11" Foreground="#A1A1AA" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="380" />
+                            <StackPanel HorizontalAlignment="Center" Spacing="10">
+                                <Grid Width="48" Height="48" HorizontalAlignment="Center">
+                                    <Ellipse Classes="radar-ring-1" Width="32" Height="32"
+                                             Stroke="#8B5CF6" StrokeThickness="1.5"
+                                             RenderTransformOrigin="50%,50%">
+                                        <Ellipse.RenderTransform>
+                                            <ScaleTransform />
+                                        </Ellipse.RenderTransform>
+                                    </Ellipse>
+                                    <Ellipse Classes="radar-ring-2" Width="32" Height="32"
+                                             Stroke="#8B5CF6" StrokeThickness="1.5"
+                                             RenderTransformOrigin="50%,50%">
+                                        <Ellipse.RenderTransform>
+                                            <ScaleTransform />
+                                        </Ellipse.RenderTransform>
+                                    </Ellipse>
+                                    <Border Width="28" Height="28" CornerRadius="99"
+                                            Background="#1E1538" BorderBrush="#6E38D6" BorderThickness="1.5"
+                                            HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Ellipse Width="10" Height="10" Fill="#C185FC"
+                                                 HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                </Grid>
+
+                                <StackPanel HorizontalAlignment="Center" Spacing="4">
+                                    <TextBlock Text="Buscando dispositivos CrossRelay en la red local..."
+                                               FontWeight="SemiBold" FontSize="13" Foreground="#FFFFFF" HorizontalAlignment="Center" />
+                                    <TextBlock Text="Asegúrate de que el otro dispositivo tenga CrossRelay abierto en la misma red Wi-Fi / LAN."
+                                               FontSize="11" Foreground="#A1A1AA" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="380" />
+                                </StackPanel>
+
+                                <ProgressBar IsIndeterminate="True" Height="3" Width="220" CornerRadius="2"
+                                             Foreground="#8B5CF6" Background="#23222B" Margin="0,4,0,2"
+                                             HorizontalAlignment="Center" />
+
+                                <Border Background="#18181D" BorderBrush="#27272A" BorderThickness="1"
+                                        CornerRadius="99" Padding="10,4" HorizontalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <Ellipse Classes="radar-dot-pulse" Width="6" Height="6" Fill="#10B981" VerticalAlignment="Center" />
+                                        <TextBlock Text="Escaneo activo · UDP :4243" FontSize="11" Foreground="#A1A1AA" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
                         </Border>
 

@@ -173,7 +173,31 @@ public partial class MainViewModel : ViewModelBase
         _engine.IncomingTransferCompleted += OnIncomingTransferCompleted;
         _engine.IncomingTransferExpired += OnIncomingTransferExpired;
 
+        NetworkChange.NetworkAddressChanged += OnNetworkChanged;
+        NetworkChange.NetworkAvailabilityChanged += OnNetworkChanged;
+
         _ = InitializeEngineAsync();
+    }
+
+    private CancellationTokenSource? _networkRefreshCts;
+
+    private void OnNetworkChanged(object? sender, EventArgs e)
+    {
+        var previous = Interlocked.Exchange(ref _networkRefreshCts, new CancellationTokenSource());
+        previous?.Cancel();
+        previous?.Dispose();
+        var ct = _networkRefreshCts!.Token;
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(800, ct);
+                var updatedIp = ResolveLocalIp();
+                Avalonia.Threading.Dispatcher.UIThread.Post(() => LocalIp = updatedIp);
+            }
+            catch (OperationCanceledException) { }
+        }, ct);
     }
 
     private async Task InitializeEngineAsync()
