@@ -58,11 +58,13 @@ class LocalCoreClient(private val portProvider: () -> Int) {
                 add(
                     PeerItem(
                         id = p.optString("id"),
-                        name = p.optString("customAlias").ifBlank { p.optString("name", "Peer") },
+                        name = p.optString("customAlias").ifBlank {
+                            p.optString("deviceName").ifBlank { p.optString("name", "Peer") }
+                        },
                         os = p.optString("os", "unknown"),
                         ip = p.optString("ip", ""),
                         port = p.optInt("port", 4242),
-                        fingerprint = p.optString("fingerprint", ""),
+                        fingerprint = p.optString("certFingerprint").ifBlank { p.optString("fingerprint", "") },
                         isOnline = p.optBoolean("isOnline", false),
                         isPaired = true,
                         isBlocked = p.optBoolean("isBlocked", false),
@@ -88,6 +90,11 @@ class LocalCoreClient(private val portProvider: () -> Int) {
         return requestJson("POST", "/local/v1/trusted/update", body) != null
     }
 
+    suspend fun deleteTrustedPeer(id: String): Boolean {
+        val encoded = java.net.URLEncoder.encode(id, "UTF-8")
+        return requestJson("DELETE", "/local/v1/trusted/$encoded") != null
+    }
+
     suspend fun probePeer(ip: String, port: Int): PeerItem? {
         val body = JSONObject().put("ip", ip).put("port", port)
         val p = requestJson("POST", "/local/v1/peers/probe", body) ?: return null
@@ -107,23 +114,20 @@ class LocalCoreClient(private val portProvider: () -> Int) {
     }
 
     suspend fun initiatePairing(peer: PeerItem): Boolean {
-        val body = JSONObject().put(
-            "peer",
-            JSONObject()
-                .put("id", peer.id)
-                .put("name", peer.name)
-                .put("os", peer.os)
-                .put("ip", peer.ip)
-                .put("port", peer.port)
-                .put("fingerprint", peer.fingerprint)
-        )
+        val body = JSONObject()
+            .put("id", peer.id)
+            .put("name", peer.name)
+            .put("os", peer.os)
+            .put("ip", peer.ip)
+            .put("port", peer.port)
+            .put("fingerprint", peer.fingerprint)
         return requestJson("POST", "/local/v1/pair/init", body) != null
     }
 
     suspend fun verifyPairing(peer: PeerItem, pin: String): Boolean {
         val body = JSONObject()
             .put(
-                "peer",
+                "target",
                 JSONObject()
                     .put("id", peer.id)
                     .put("name", peer.name)
@@ -139,7 +143,7 @@ class LocalCoreClient(private val portProvider: () -> Int) {
     suspend fun sendFiles(peer: PeerItem, filePaths: List<String>): Boolean {
         val body = JSONObject()
             .put(
-                "peer",
+                "target",
                 JSONObject()
                     .put("id", peer.id)
                     .put("name", peer.name)
@@ -200,12 +204,14 @@ class LocalCoreClient(private val portProvider: () -> Int) {
                 var currentEvent = "message"
                 while (currentCoroutineContext().isActive) {
                     val line = reader.readLine() ?: break
+                    if (line.isBlank()) continue
                     when {
                         line.startsWith("event:") -> currentEvent = line.removePrefix("event:").trim()
                         line.startsWith("data:") -> {
                             val raw = line.removePrefix("data:").trim()
                             val json = runCatching { JSONObject(raw) }.getOrNull() ?: JSONObject()
                             onEvent(currentEvent, json)
+                            currentEvent = "message"
                         }
                     }
                 }

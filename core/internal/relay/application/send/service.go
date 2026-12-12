@@ -172,7 +172,9 @@ func (s *Service) Execute(ctx context.Context, targetPeer model.Peer, filePaths 
 		return nil, model.ErrInvalidPairingToken
 	}
 
-	if targetPeer.Fingerprint == "" && trusted.CertFingerprint != "" {
+	// Enforce strict pinning to the persisted trusted certificate fingerprint.
+	// Never allow an unauthenticated discovery beacon to override the pinned identity.
+	if trusted.CertFingerprint != "" {
 		targetPeer.Fingerprint = trusted.CertFingerprint
 	}
 

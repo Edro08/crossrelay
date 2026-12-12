@@ -1,6 +1,12 @@
 <resources>
-    <string name="history_empty">Sin transferencias registradas en esta sesión.</string>
-    <string name="history_filter_all">Todos</string>
-    <string name="history_filter_sent">Enviados</string>
-    <string name="history_filter_received">Recibidos</string>
+    <string name="history_empty_title">No hay registros de transferencias</string>
+    <string name="history_empty_subtitle">Los lotes enviados y recibidos con tus dispositivos vinculados se registrarán aquí automáticamente con su velocidad y tamaño.</string>
+    <string name="history_filter_all">Todos (%1$d)</string>
+    <string name="history_filter_sent">Enviados (%1$d)</string>
+    <string name="history_filter_received">Recibidos (%1$d)</string>
+    <string name="history_search_hint">Buscar archivo o equipo...</string>
+    <string name="history_filter_cd">Filtrar historial</string>
+    <string name="history_clear_all">Limpiar todo el historial</string>
+    <string name="history_status_done">Completado</string>
+    <string name="history_status_interrupted">Interrumpido</string>
 </resources>

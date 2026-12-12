@@ -1,12 +1,21 @@
 <resources>
-    <string name="receive_station_title">Estación de Escucha</string>
-    <string name="receive_station_active">● Activa :%1$d</string>
-    <string name="receive_zero_trust">Zero-Trust: Solo vinculados</string>
-    <string name="receive_mediastore_sync">MediaStore Sync ✓</string>
-    <string name="receive_live_title">Recepción en vivo</string>
-    <string name="receive_sha256">SHA-256</string>
-    <string name="receive_progress_summary">Recibiendo lote · %1$d%% · %2$s</string>
-    <string name="receive_cancel">Cancelar recepción</string>
-    <string name="receive_waiting">En espera de transferencias LAN TLS 1.3...</string>
-    <string name="receive_incoming_request_title">Solicitud de Recepción</string>
+    <string name="receive_ready_title">Listo para recibir</string>
+    <string name="receive_ready_subtitle">Los archivos o carpetas enviados por tus dispositivos vinculados aparecerán aquí en tiempo real.</string>
+    <string name="receive_copy_ip">IP: %1$s:%2$d · Copiar</string>
+    <string name="receive_from_peer">Recibiendo de %1$s</string>
+    <string name="receive_done_from_peer">Recibido de %1$s</string>
+    <string name="receive_status_receiving">Recibiendo</string>
+    <string name="receive_status_completed">Completado</string>
+    <string name="receive_status_verified">Verificado ✓</string>
+    <string name="receive_status_waiting">En espera</string>
+    <string name="receive_open_folder">Abrir carpeta</string>
+    <string name="receive_clear_view">Limpiar vista</string>
+    <string name="receive_cancel">Cancelar</string>
+    <string name="receive_capped_footer">Mostrando primeros 200 archivos · Total lote: %1$d</string>
+    <string name="receive_incoming_request_title">Solicitud de envío entrante</string>
+    <string name="receive_incoming_request_sub">%1$s quiere enviarte un lote</string>
+    <string name="receive_incoming_total_size">Tamaño total: </string>
+    <string name="receive_incoming_free_space">Espacio libre en teléfono:</string>
+    <string name="receive_incoming_available">✓ %1$s disponibles</string>
+    <string name="receive_accept_batch">Aceptar lote</string>
 </resources>
